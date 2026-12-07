@@ -23,7 +23,10 @@ final class SaverSources {
         switch (source(selected, photos, album, own)) {
             case AIO: return recs.aioShowcase();
             case IMMICH: return Photos.picks(context, Photos.saverFiles(context));
-            case PHOTOS: return Photos.picks(context);
+            case PHOTOS:
+                // Every photo left out of the screensaver in My Photos: the picks', except for a chosen album.
+                List<Recs.Pick> mine = Photos.picks(context);
+                return mine.isEmpty() && !(photos && album) ? recs.showcase() : mine;
             default: return recs.showcase();
         }
     }
