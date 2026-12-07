@@ -84,7 +84,7 @@ class UpstreamSyncTest(unittest.TestCase):
         git(self.seed, 'push', 'origin', 'main')
         base = git(self.origin, 'rev-parse', 'main')
         self.upstream_change('shared.txt', 'upstream\n')
-        with self.assertRaises(sync.SyncError):
+        with self.assertRaises(sync.ConflictError):
             self.prepare()
         state = json.loads(self.state.read_text())
         self.assertFalse(state['needed'])
@@ -93,6 +93,14 @@ class UpstreamSyncTest(unittest.TestCase):
         self.assertEqual(git(self.origin, 'rev-parse', 'main'), base)
         self.assertEqual(git(self.repo, 'ls-files', '-u'), '')
         self.assertFalse((self.repo / '.git/MERGE_HEAD').exists())
+
+    def test_conflict_ok_exits_zero_but_other_errors_still_fail(self):
+        self.commit(self.seed, 'shared.txt', 'fork\n')
+        git(self.seed, 'push', 'origin', 'main')
+        self.upstream_change('shared.txt', 'upstream\n')
+        args = ['prepare', '--repo', str(self.repo), '--state', str(self.state), '--upstream', str(self.upstream)]
+        self.assertEqual(sync.main(args), 1)
+        self.assertEqual(sync.main(args + ['--conflict-ok']), 0)
 
     def test_failed_check_caller_does_not_publish(self):
         self.upstream_change()

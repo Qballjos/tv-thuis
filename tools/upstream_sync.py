@@ -17,6 +17,10 @@ class SyncError(RuntimeError):
     """A candidate cannot safely be prepared or published."""
 
 
+class ConflictError(SyncError):
+    """Upstream and main changed the same lines: a person has to merge it by hand."""
+
+
 def git(repo, *args, check=True):
     result = subprocess.run(['git', '-C', str(repo), *args], text=True,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -38,7 +42,7 @@ def save(state_path, state):
     output = os.environ.get('GITHUB_OUTPUT')
     if output:
         with open(output, 'a') as target:
-            for key in ('needed', 'base', 'head', 'branch', 'report'):
+            for key in ('needed', 'status', 'base', 'head', 'branch', 'report'):
                 item = state.get(key, '')
                 if isinstance(item, bool):
                     item = str(item).lower()
@@ -101,7 +105,7 @@ def prepare(repo, state_path, upstream=DEFAULT_UPSTREAM):
             git(repo, 'merge', '--abort')
         state.update(status='conflict' if conflicts else 'error', report=str(report))
         save(state_path, state)
-        raise SyncError('Upstream merge failed; report: ' + str(report))
+        raise (ConflictError if conflicts else SyncError)('Upstream merge failed; report: ' + str(report))
     state.update(needed=True, status='prepared', head=value(repo, 'rev-parse', 'HEAD'))
     return save(state_path, state)
 
@@ -136,6 +140,8 @@ def main(argv=None):
     parser.add_argument('--state', type=Path, required=True)
     parser.add_argument('--upstream', default=DEFAULT_UPSTREAM)
     parser.add_argument('--tested-head')
+    parser.add_argument('--conflict-ok', action='store_true',
+                        help='a merge conflict is reported (exit 0, status=conflict) instead of failing the run')
     args = parser.parse_args(argv)
     try:
         if args.command == 'prepare':
@@ -146,6 +152,9 @@ def main(argv=None):
             state = publish(args.repo, args.state, args.tested_head)
         print(json.dumps(state, indent=2))
         return 0
+    except ConflictError as error:
+        print('Upstream sync stopped: ' + str(error))
+        return 0 if args.conflict_ok else 1
     except (SyncError, OSError, ValueError) as error:
         print('Upstream sync stopped: ' + str(error))
         return 1

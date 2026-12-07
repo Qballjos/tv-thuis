@@ -9,6 +9,7 @@ on:
 permissions:
   contents: write
   actions: write
+  issues: write
 
 concurrency:
   group: upstream
@@ -31,7 +32,7 @@ jobs:
           echo "UPSTREAM_STATE=$UPSTREAM_STATE" >> "$GITHUB_ENV"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          python3 tools/upstream_sync.py prepare --state "$UPSTREAM_STATE"
+          python3 tools/upstream_sync.py prepare --conflict-ok --state "$UPSTREAM_STATE"
       - uses: actions/setup-java@v5
         if: steps.prepare.outputs.needed == 'true'
         with:
@@ -70,8 +71,23 @@ jobs:
           python3 tools/upstream_sync.py publish --state "$UPSTREAM_STATE" --tested-head "$TESTED_HEAD"
           # GITHUB_TOKEN pushes do not trigger Check; its explicit run can release the checked main.
           gh workflow run check.yml --ref main --repo "$GITHUB_REPOSITORY"
+      # A conflict needs a person, not a red run every day: one open issue says so, and the next run adds a comment.
+      - name: Report upstream conflict
+        if: steps.prepare.outputs.status == 'conflict'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPORT: ${{ steps.prepare.outputs.report }}
+        run: |
+          title="Upstream sync needs a manual merge"
+          body="Free My TV upstream changed the same lines as main, so the daily sync can't merge by itself. Merge it by hand (git fetch https://github.com/simbasjungles/free-my-tv.git main, then git merge --no-ff FETCH_HEAD, resolve, tools/check.sh) and open a PR; merge it with a merge commit, not squash. Conflicted files:"$'\n\n'"$(sed -n '/^Conflicted paths:/,/^$/p' "$REPORT")"$'\n'"Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "$title in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body "Still conflicting. $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi
       - name: Keep upstream conflict report
-        if: failure()
+        if: failure() || steps.prepare.outputs.status == 'conflict'
         uses: actions/upload-artifact@v4
         with:
           name: upstream-conflict-${{ github.run_id }}
