@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs what ./build.sh and tools/check.sh need on macOS, only what's missing:
-# JDK 17+, adb, Android command-line tools, build-tools 34.0.0, android-34, node, python3.
+# JDK 17+, adb, Android command-line tools, build-tools 34.0.0, android-34, node, go, python3.
 set -e
 cd "$(dirname "$0")/.."
 command -v brew >/dev/null || { echo "Install Homebrew first: https://brew.sh"; exit 1; }
@@ -15,6 +15,7 @@ yes | "$SDKM" --licenses >/dev/null || true
 "$SDKM" "build-tools;34.0.0" "platforms;android-34"
 
 command -v node >/dev/null || brew install node
+command -v go >/dev/null || brew install go   # workflow lint (actionlint)
 command -v python3 >/dev/null || brew install python
 
 grep -q 'ANDROID_HOME' ~/.zshrc 2>/dev/null || echo "export ANDROID_HOME=\"$ANDROID_HOME\"" >> ~/.zshrc
