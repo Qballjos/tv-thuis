@@ -29,6 +29,12 @@ public final class AioLibraryTest {
         check(AioRecommendations.libraryItems(all, Arrays.asList(series, resume, trending), "movie").equals(all), "Films exclude series, resume and recommendations");
         check(AioRecommendations.libraryItems(Collections.emptyList(), Arrays.asList(series, resume, trending), "tv").equals(Collections.singletonList(series)), "Series keeps only owned shows");
         check(first.size() == 20 && movies.size() == 45, "Appending does not mutate earlier pages or source data");
+        AioLoginGuard guard = new AioLoginGuard();
+        check(guard.refusal("a") == null, "An untried login is sent");
+        guard.refuse("a", "no");
+        check("no".equals(guard.refusal("a")) && guard.refusal("b") == null, "Only the refused login is held back");
+        guard.clear();
+        check(guard.refusal("a") == null, "Test connection tries again");
         System.out.println("AIO library: page append, >40 titles, stable IDs, sequels and movie/show/source filtering passed.");
     }
 }

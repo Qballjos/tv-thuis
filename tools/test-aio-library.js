@@ -92,9 +92,9 @@ class DirectRequest {
 }
 const isolated = vm.createContext({XMLHttpRequest: DirectRequest});
 vm.runInContext(fs.readFileSync('web/fork-aio.js', 'utf8'), isolated);
-let session = '', directPicks = [];
+let session = '', password = 'fixture', directPicks = [];
 const direct = isolated.ForkAio.create({
-  prefs: {aioUrl: () => 'https://manager.invalid', aioUser: () => 'viewer', aioPassword: () => 'fixture',
+  prefs: {aioUrl: () => 'https://manager.invalid', aioUser: () => 'viewer', aioPassword: () => password,
     aioToken: () => session, set: (key, value) => { assert.equal(key, 'aioToken'); session = value; },
     cards: () => 20, topContent: () => 'aio'},
   translate: text => text, changed: () => {}, keyOf: p => p.kind + ':' + (p.itemId || p.id),
@@ -123,6 +123,24 @@ request.status = 401; request.readyState = 4; request.responseText = '{}';
 request.onreadystatechange(); request.ontimeout();
 assert.equal(session, '', 'Rejected authentication clears the stored token');
 assert.equal(refused, 1);
+// A manager that answers without a session will never give one: ask once, not on every refresh.
+const respond = (status, text) => { const x = directPending.shift(); x.status = status; x.readyState = 4; x.responseText = text; x.onreadystatechange(); };
+let message = '';
+const ask = () => direct.ensureAio(error => { message = error ? error.message : ''; });
+for (const [status, text] of [[200, '{"status":"ok"}'], [200, '{"status":"two_factor_required"}'], [401, '{}']]) {
+  session = ''; password = 'pw-' + status + text.length;
+  ask(); respond(status, text);
+  assert.match(message, /no longer accepts a password login|refused the login/);
+  const first = message;
+  message = ''; ask();
+  assert.equal(directPending.length, 0, 'A refused login is not sent again: ' + text);
+  assert.equal(message, first);
+}
+session = ''; password = 'changed';
+ask(); assert.equal(directPending.length, 1, 'New credentials are tried');
+respond(429, '{"detail":"Too many login attempts. Try again later."}');
+ask(); assert.equal(directPending.length, 1, 'A temporary error is retried');
+respond(200, '{"access_token":"session-fixture"}');
 const converted = direct.aioPick({id: uuid(303), title: 'Library', mediaType: 'Series'}, true);
 assert.equal(converted.itemId, uuid(303));
 assert.equal(converted.kind, 'tv');
