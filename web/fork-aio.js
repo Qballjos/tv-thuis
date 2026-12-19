@@ -106,7 +106,13 @@ var ForkAio = (function () {
         over = true;
         var json = null;
         try { json = JSON.parse(x.responseText || '{}'); } catch (e) { json = null; }
-        if (x.status === 401) { Prefs.set('aioToken', ''); done(new Error(trSafe('The media manager refused the login.'))); return; }
+        if (x.status === 401) {
+          Prefs.set('aioToken', '');
+          var refusal = new Error(trSafe('The media manager refused the login.'));
+          refusal.refused = true;
+          done(refusal);
+          return;
+        }
         if (x.status < 200 || x.status >= 300) {
           var detail = json && json.detail ? json.detail : ('HTTP ' + x.status);
           done(new Error(detail));
@@ -118,13 +124,20 @@ var ForkAio = (function () {
       x.send(body ? JSON.stringify(body) : null);
     }
 
+    // A refused password login stays refused until the address or account changes. Asking again on
+    // every refresh only fills the manager's sign-in limit, which then locks out the whole household.
+    var refusedKey = '', refusedError = null;
+
     function ensureAio(done) {
       if (!aioOn()) { done(new Error(trSafe('Fill in the server, username and password.'))); return; }
       if (Prefs.aioToken()) { done(null); return; }
       if (!Prefs.aioUser() || !Prefs.aioPassword()) { done(new Error(trSafe('Fill in the server, username and password.'))); return; }
+      var key = [aioBase(), Prefs.aioUser(), Prefs.aioPassword()].join('\n');
+      if (key === refusedKey) { done(refusedError); return; }
+      function refuse(error) { refusedKey = key; refusedError = error; done(error); }
       aioCall('POST', '/api/auth/login', {username: Prefs.aioUser(), password: Prefs.aioPassword()}, function (err, res) {
-        if (err) { done(err); return; }
-        if (!res.access_token) { done(new Error(trSafe('The media manager did not return a session.'))); return; }
+        if (err) { if (err.refused) refuse(err); else done(err); return; }
+        if (!res.access_token) { refuse(new Error(trSafe('This media manager no longer accepts a password login.'))); return; }
         Prefs.set('aioToken', res.access_token);
         done(null);
       }, false);

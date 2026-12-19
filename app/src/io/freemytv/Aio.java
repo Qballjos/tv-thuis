@@ -82,6 +82,7 @@ final class Aio {
     /** Signs in and reads Home. A sentence for the settings row; never throws. */
     static String test() {
         try {
+            login.clear();   // the person asked, so try once more
             if (!Prefs.aioPaired()) forgetToken();
             ensureToken();
             JSONObject home = get("/api/homepage");
@@ -318,7 +319,14 @@ final class Aio {
         Prefs.setAioToken("");
     }
 
-    private static void ensureToken() throws IOException {
+    private static final AioLoginGuard login = new AioLoginGuard();
+
+    /** The manager answered and will answer the same next time, unlike a network or rate-limit error. */
+    private static final class Refused extends IOException {
+        Refused(String message) { super(message); }
+    }
+
+    private static synchronized void ensureToken() throws IOException {
         if (!Prefs.aioToken().isEmpty()) return;
         if (Prefs.aioPaired()) throw new IOException(Ui.tr("The AIO connection was revoked. Pair again in AIO."));
         if (Prefs.aioUrl().isEmpty() || Prefs.aioUser().isEmpty() || Prefs.aioPassword().isEmpty()) {
@@ -330,9 +338,22 @@ final class Aio {
         } catch (org.json.JSONException e) {
             throw new IOException(e.getMessage());
         }
-        JSONObject res = send("POST", "/api/auth/login", body.toString(), false);
-        String token = res.optString("access_token", "");
-        if (token.isEmpty()) throw new IOException(Ui.tr("The media manager did not return a session."));
+        String key = Prefs.aioUrl() + "\n" + Prefs.aioUser() + "\n" + Prefs.aioPassword();
+        String refused = login.refusal(key);
+        if (refused != null) throw new IOException(refused);
+        String token;
+        try {
+            token = send("POST", "/api/auth/login", body.toString(), false).optString("access_token", "");
+        } catch (Refused e) {
+            login.refuse(key, e.getMessage());
+            throw e;
+        }
+        if (token.isEmpty()) {
+            String message = Ui.tr("This media manager no longer accepts a password login.")
+                    + " " + Ui.tr("Pair this TV in AIO.");
+            login.refuse(key, message);
+            throw new IOException(message);
+        }
         Prefs.setAioToken(token);
     }
 
@@ -364,8 +385,9 @@ final class Aio {
         String text = read(in);
         if (code == 401) {
             Prefs.setAioToken("");
-            throw new IOException(Prefs.aioPaired() ? Ui.tr("The AIO connection was revoked. Pair again in AIO.")
-                    : Ui.tr("The media manager refused the login."));
+            String message = Prefs.aioPaired() ? Ui.tr("The AIO connection was revoked. Pair again in AIO.")
+                    : Ui.tr("The media manager refused the login.");
+            throw authed ? new IOException(message) : new Refused(message);
         }
         if (code < 200 || code >= 300) {
             String detail = text;
