@@ -241,7 +241,7 @@ Dat maakt `FreeMyTV-webos.ipk`.
 | TCL 65C75B (2024) | Google TV, Android 12 | [docs/tvs/tcl-65c75b.md](docs/tvs/tcl-65c75b.md) |
 | TCL 58P635 (2023) | Google TV, Android 11 | [docs/tvs/tcl-58p635.md](docs/tvs/tcl-58p635.md) |
 | LG 43UP77006LB | webOS 6.0 | [docs/tvs/lg-43up77006lb.md](docs/tvs/lg-43up77006lb.md) |
-| Philips 58PUS7304 | Android TV 9 | [docs/tvs/philips-58pus7304.md](docs/tvs/philips-58pus7304.md) |
+| Philips 58PUS7304 | Android TV 12 | [docs/tvs/philips-58pus7304.md](docs/tvs/philips-58pus7304.md) |
 | Google TV Streamer | Google TV, Android 14 | [docs/tvs/google-tv-streamer.md](docs/tvs/google-tv-streamer.md) |
 | Fire TV 4K | Fire OS, of Vega OS | [docs/tvs/fire-tv-4k.md](docs/tvs/fire-tv-4k.md) |
 
