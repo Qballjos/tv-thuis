@@ -35,7 +35,7 @@ final class Cec {
     }
 
     private static final Pattern AUDIO_STATUS = Pattern.compile("<Report Audio Status> src: 5, dst: 0, params: ([0-9A-Fa-f]{2})");
-    private static final Pattern TV_MUTE = Pattern.compile("time=(\\S+ \\S+) message=<User Control Pressed> src: 0, dst: 5, params: 43");
+    private static final Pattern TV_MUTE = Pattern.compile("time=([0-9-]+ [0-9:.]+) message=<User Control Pressed> src: 0, dst: 5, params: 43");
     private static final Pattern DISPLAY_NAME = Pattern.compile("display_name: (.+?) power_status");
 
     /** The audio system's last <Report Audio Status> to the TV in the CEC history (the high bit is mute), or -1. */
