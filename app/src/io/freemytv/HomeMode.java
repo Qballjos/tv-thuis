@@ -194,6 +194,11 @@ final class HomeMode {
         "org.droidtv.demome",                                                         // retail demo
         "org.droidtv.nettvrecommender", "org.droidtv.recommendation",                 // Top Picks row and its backend
         "org.droidtv.nettv.market",                                                   // Smart TV Collection storefront
+        // com.vewd.core.browserui stays on: org.droidtv.nettvbrowser (HbbTV, the red button) refers to it
+        "org.droidtv.nettvapps", "org.droidtv.nettv_launcherapp",                     // Philips web apps: preload installer and launcher entry
+        "org.droidtv.sticker", "org.droidtv.dropboxprovider",                         // shop stickers and banners, Dropbox in Media
+        "com.phorus.playfi.softap",                                                   // DTS Play-Fi speaker-setup hotspot
+        "com.google.android.syncadapters.calendar",                                   // Google Calendar sync
         "com.zeasn.whalelive",                                                        // WhaleLive ad channels, on some Philips sets
         // Multilaser (Expressluck / CVTE board)
         "tv.anoki.acr.anokiacroptin",                                                 // Anoki ACR: watches what's on screen

@@ -5,6 +5,8 @@ Overzicht van wat deze fork ([Qballjos/tv-thuis](https://github.com/Qballjos/tv-
 ## Nog niet uitgebracht
 
 - De officiële YouTube-app blijft beschikbaar. De updatecontrole zet YouTube weer aan als TV Thuis hem eerder had uitgezet.
+- Philips: ook de webapps van Philips, winkelstickers, de Dropbox-koppeling, de Play-Fi-hotspot en de
+  Google-agendasync gaan uit. De agendasync gaat ook op andere tv's uit. Original zet alles weer aan.
 
 ## 1.3.15
 
